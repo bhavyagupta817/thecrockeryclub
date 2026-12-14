@@ -9,11 +9,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import type { CartItem } from "../lib/cart";
 import { formatINR } from "../lib/format";
 import { placeOrder } from "../lib/order-actions";
 
-const WHATSAPP_NUMBER = "918287066272";
+const WHATSAPP_NUMBER = "919211889732";
 
 type CartDrawerProps = {
   items: CartItem[];
@@ -32,6 +33,7 @@ export default function CartDrawer({
 }: CartDrawerProps) {
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
+  const [pinCode, setPinCode] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -56,6 +58,7 @@ export default function CartDrawer({
   const handlePlaceOrder = async () => {
     const name = customerName.trim();
     const trimmedPhone = phone.trim();
+    const trimmedPin = pinCode.trim();
 
     if (!name) {
       setFieldError("Please enter your name.");
@@ -63,6 +66,10 @@ export default function CartDrawer({
     }
     if (trimmedPhone.replace(/\D/g, "").length < 7) {
       setFieldError("Please enter a valid phone number.");
+      return;
+    }
+    if (!/^[1-9]\d{5}$/.test(trimmedPin)) {
+      setFieldError("Please enter a valid 6-digit delivery pin code.");
       return;
     }
     if (items.length === 0) return;
@@ -77,6 +84,7 @@ export default function CartDrawer({
       const result = await placeOrder({
         customerName: name,
         phone: trimmedPhone,
+        pinCode: trimmedPin,
         items: items.map((item) => ({
           id: item.product.id,
           quantity: item.quantity,
@@ -95,6 +103,7 @@ export default function CartDrawer({
         "Hi TheCrockeryClub! I'd like to order:",
         `Name: ${name}`,
         `Phone: ${trimmedPhone}`,
+        `Pin Code: ${trimmedPin}`,
         "",
         ...items.map(
           (item) =>
@@ -102,6 +111,7 @@ export default function CartDrawer({
         ),
         "",
         `Total Amount: ${formatINR(result.total ?? total)}`,
+        "+ Shipping charges to be confirmed",
       ].join("\n");
       const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappText)}`;
 
@@ -289,6 +299,30 @@ export default function CartDrawer({
                     className="mt-1 w-full rounded-2xl border border-terracotta-100 bg-[#FAF6F0] px-4 py-3 text-sm font-semibold text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-terracotta-300 focus:ring-4 focus:ring-terracotta-100"
                   />
                 </div>
+                <div>
+                  <label
+                    htmlFor="cart-delivery-pin"
+                    className="text-xs font-extrabold uppercase tracking-wide text-stone-500"
+                  >
+                    Delivery Pin Code
+                  </label>
+                  <input
+                    id="cart-delivery-pin"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={pinCode}
+                    onChange={(event) =>
+                      setPinCode(
+                        event.target.value.replace(/\D/g, "").slice(0, 6),
+                      )
+                    }
+                    placeholder="e.g. 110001"
+                    autoComplete="postal-code"
+                    required
+                    className="mt-1 w-full rounded-2xl border border-terracotta-100 bg-[#FAF6F0] px-4 py-3 text-sm font-semibold text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-terracotta-300 focus:ring-4 focus:ring-terracotta-100"
+                  />
+                </div>
               </div>
 
               {fieldError && (
@@ -300,18 +334,16 @@ export default function CartDrawer({
                 </p>
               )}
 
-              <div className="mt-4 flex items-center justify-between text-sm font-bold text-stone-500">
-                <span>Subtotal</span>
-                <span>{formatINR(total)}</span>
-              </div>
-              <div className="mt-1.5 flex items-center justify-between">
-                <span className="text-base font-black text-stone-800">
-                  Total
-                </span>
-                <span className="text-xl font-black text-stone-900">
+              <div className="mt-4 flex items-center justify-between text-sm font-bold text-espresso/70">
+                <span>Items Subtotal</span>
+                <span className="text-base font-black text-espresso">
                   {formatINR(total)}
                 </span>
               </div>
+              <p className="mt-1.5 text-xs font-semibold italic text-espresso/60">
+                Shipping Charges: Calculated on WhatsApp based on pin code
+                &amp; weight
+              </p>
 
               <button
                 type="button"
@@ -326,6 +358,15 @@ export default function CartDrawer({
               <p className="mt-3 text-center text-xs font-semibold text-stone-400">
                 Confirm availability &amp; pay easily via UPI on WhatsApp
                 after placing your order.
+              </p>
+
+              <p className="mt-2 text-center text-xs font-bold">
+                <Link
+                  href="/refund-policy"
+                  className="text-terracotta-600 underline-offset-2 hover:underline"
+                >
+                  Return &amp; Refund Policy
+                </Link>
               </p>
 
               <button

@@ -823,12 +823,19 @@ export default function AdminPage() {
                         <h3 className="text-sm font-extrabold text-stone-800">
                           {order.customer_name || "Customer"}
                         </h3>
-                        <p className="text-xs font-semibold text-stone-400">
-                          {order.customer_phone}
-                          {order.created_at
-                            ? ` · ${new Date(order.created_at).toLocaleString("en-IN")}`
-                            : ""}
-                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-stone-400">
+                          <span>
+                            {order.customer_phone}
+                            {order.created_at
+                              ? ` · ${new Date(order.created_at).toLocaleString("en-IN")}`
+                              : ""}
+                          </span>
+                          {order.pin_code && (
+                            <span className="rounded-full bg-terracotta-100 px-2 py-0.5 text-[10px] font-extrabold text-terracotta-700">
+                              PIN {order.pin_code}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <span

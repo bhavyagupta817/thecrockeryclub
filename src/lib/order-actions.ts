@@ -6,6 +6,7 @@ import { orderTotal, type OrderItem } from "./order";
 export type PlaceOrderInput = {
   customerName: string;
   phone: string;
+  pinCode: string;
   items: { id: string; quantity: number }[];
 };
 
@@ -34,6 +35,13 @@ export async function placeOrder(
   }
   if (phoneDigits.length < 7) {
     return { success: false, error: "Please enter a valid phone number." };
+  }
+  const pinCode = (input.pinCode ?? "").trim();
+  if (!/^[1-9]\d{5}$/.test(pinCode)) {
+    return {
+      success: false,
+      error: "Please enter a valid 6-digit delivery pin code.",
+    };
   }
   if (!input.items || input.items.length === 0) {
     return { success: false, error: "Your cart is empty." };
@@ -91,6 +99,7 @@ export async function placeOrder(
   const { error: insertError } = await supabase.from("orders").insert({
     customer_name: customerName,
     customer_phone: phone,
+    pin_code: pinCode,
     items: orderItems,
     total_amount: total,
     status: "pending",

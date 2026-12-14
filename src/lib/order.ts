@@ -9,6 +9,7 @@ export type Order = {
   id: string;
   customer_name: string;
   customer_phone: string;
+  pin_code: string | null;
   items: OrderItem[];
   total_amount: number;
   status: string | null;

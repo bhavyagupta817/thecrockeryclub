@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Search,
 } from "lucide-react";
+import Link from "next/link";
 import Navbar from "../src/components/Navbar";
 import Hero from "../src/components/Hero";
 import FilterTabs, { ALL_FILTER } from "../src/components/FilterTabs";
@@ -167,7 +168,7 @@ export default function Home() {
     {
       icon: PackageCheck,
       title: "Break-Proof Packing",
-      text: "Snug, careful packing so your ceramics arrive safely.",
+      text: "Pan-India safe shipping • Shipping charges calculated by pin code & weight.",
     },
     {
       icon: Gift,
@@ -369,13 +370,13 @@ export default function Home() {
                   @thecrockeryclub07
                 </a>
                 <a
-                  href={`https://wa.me/918287066272?text=${encodeURIComponent("Hi TheCrockeryClub! I have a question.")}`}
+                  href={`https://wa.me/919211889732?text=${encodeURIComponent("Hi TheCrockeryClub! I have a question.")}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full bg-terracotta-500 px-3.5 py-2 text-sm font-bold text-white transition hover:bg-terracotta-600"
                 >
                   <MessageCircle className="size-4" aria-hidden="true" />
-                  WhatsApp support · +91 8287066272
+                  WhatsApp support · +91 9211889732
                 </a>
               </div>
             </div>
@@ -408,6 +409,18 @@ export default function Home() {
                 <li>Hand Wash Only</li>
                 <li>Not Microwave Safe</li>
                 <li>Prices in ₹ (INR)</li>
+                <li>
+                  Pan-India safe shipping • Shipping charges calculated by
+                  pin code &amp; weight.
+                </li>
+                <li>
+                  <Link
+                    href="/refund-policy"
+                    className="transition hover:text-terracotta-300"
+                  >
+                    Return &amp; Refund Policy
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>

@@ -116,7 +116,7 @@ export async function fetchAdminData(): Promise<AdminDataResult> {
       .order("created_at", { ascending: true }),
     supabase
       .from("orders")
-      .select("id,customer_name,customer_phone,items,total_amount,status,created_at")
+      .select("id,customer_name,customer_phone,pin_code,items,total_amount,status,created_at")
       .order("created_at", { ascending: false })
       .limit(20),
   ]);
@@ -136,6 +136,7 @@ export async function fetchAdminData(): Promise<AdminDataResult> {
       id: String(row.id),
       customer_name: String(row.customer_name ?? ""),
       customer_phone: String(row.customer_phone ?? ""),
+      pin_code: row.pin_code ? String(row.pin_code) : null,
       items,
       total_amount: Number(row.total_amount ?? 0) || orderTotal(items),
       status: row.status ? String(row.status) : null,

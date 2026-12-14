@@ -43,7 +43,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 ## Brand Identity
 - **Handle**: @thecrockeryclub07
-- **WhatsApp Business Number**: +918287066272
+- **WhatsApp Business Number**: +919211889732
 - **Store Type**: Cute minimal pastel ceramic store
 - **Currency**: INR (₹)
 - **All Products**: 100% Ceramic
