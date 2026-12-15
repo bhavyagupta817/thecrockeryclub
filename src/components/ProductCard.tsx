@@ -58,13 +58,13 @@ export default function ProductCard({
         ) : null}
       </button>
 
-      <div className="flex flex-1 flex-col justify-between gap-2 p-4">
+      <div className="flex flex-1 flex-col justify-between gap-2 p-2.5 sm:p-4">
         <h3 className="truncate text-sm font-bold text-espresso sm:text-base">
           {product.name}
         </h3>
 
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-base font-extrabold text-espresso sm:text-lg">
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-extrabold text-espresso sm:text-lg">
             {formatINR(product.price)}
           </span>
 
@@ -80,7 +80,7 @@ export default function ProductCard({
                 ? `${product.name} is sold out`
                 : `Add ${product.name} to cart`
             }
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-extrabold text-white shadow-sm transition sm:text-sm ${
+            className={`inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2.5 text-xs font-extrabold text-white shadow-sm transition sm:px-3.5 sm:text-sm ${
               outOfStock
                 ? "cursor-not-allowed bg-espresso/20 shadow-none"
                 : added
