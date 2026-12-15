@@ -1,6 +1,7 @@
 "use client";
 
-import { Coffee, Search, ShoppingBag } from "lucide-react";
+import { Coffee, Package, Search, ShoppingBag } from "lucide-react";
+import Link from "next/link";
 
 const INSTAGRAM_URL = "https://www.instagram.com/thecrockeryclub07";
 
@@ -102,6 +103,14 @@ export default function Navbar({
 
           {/* Right actions */}
           <div className="ml-auto flex items-center gap-2 md:ml-0">
+            <Link
+              href="/track"
+              aria-label="Track your order"
+              className="hidden items-center gap-1.5 rounded-full border border-terracotta-200 bg-white px-3.5 py-2 text-sm font-bold text-terracotta-600 shadow-sm transition hover:bg-terracotta-50 sm:inline-flex"
+            >
+              <Package className="size-4" aria-hidden="true" />
+              Track Order
+            </Link>
             <a
               href={INSTAGRAM_URL}
               target="_blank"
@@ -133,12 +142,21 @@ export default function Navbar({
         </div>
 
         {/* Search (mobile) */}
-        <div className="pb-3 md:hidden">
-          <SearchField
-            id="product-search-mobile"
-            searchQuery={searchQuery}
-            onSearchChange={onSearchChange}
-          />
+        <div className="flex items-center gap-2 pb-3 md:hidden">
+          <div className="flex-1">
+            <SearchField
+              id="product-search-mobile"
+              searchQuery={searchQuery}
+              onSearchChange={onSearchChange}
+            />
+          </div>
+          <Link
+            href="/track"
+            aria-label="Track your order"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-terracotta-200 bg-white text-terracotta-600 shadow-sm transition hover:bg-terracotta-50 sm:hidden"
+          >
+            <Package className="size-5" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </header>

@@ -27,10 +27,12 @@ import {
   checkAdminSession,
   confirmOrder,
   deleteProduct,
+  markOrderShipped,
   fetchAdminData,
   loginAdmin,
   logoutAdmin,
   seedSampleProducts,
+  setOrderTrackingUrl,
   updateProductPrice,
 } from "../../src/lib/admin-actions";
 
@@ -336,6 +338,48 @@ export default function AdminPage() {
       return;
     }
     setBanner({ kind: "success", message: "Order cancelled." });
+    await loadData();
+  };
+
+  const handleMarkShipped = async (order: Order) => {
+    setBanner(null);
+    setBusyOrderId(order.id);
+    const result = await markOrderShipped(order.id);
+    setBusyOrderId(null);
+    if (!result.success) {
+      setBanner({
+        kind: "error",
+        message: result.error ?? "Could not mark this order as shipped.",
+      });
+      return;
+    }
+    setBanner({
+      kind: "success",
+      message: `Order ${order.order_code ?? ""} marked as shipped.`.trim(),
+    });
+    await loadData();
+  };
+
+  const handleSaveTracking = async (
+    event: FormEvent<HTMLFormElement>,
+    order: Order,
+  ) => {
+    event.preventDefault();
+    const trackingUrl = String(
+      new FormData(event.currentTarget).get("trackingUrl") ?? "",
+    );
+    setBanner(null);
+    setBusyOrderId(order.id);
+    const result = await setOrderTrackingUrl(order.id, trackingUrl);
+    setBusyOrderId(null);
+    if (!result.success) {
+      setBanner({
+        kind: "error",
+        message: result.error ?? "Could not save the tracking link.",
+      });
+      return;
+    }
+    setBanner({ kind: "success", message: "Tracking link saved." });
     await loadData();
   };
 
@@ -820,8 +864,13 @@ export default function AdminPage() {
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-extrabold text-stone-800">
+                        <h3 className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-stone-800">
                           {order.customer_name || "Customer"}
+                          {order.order_code && (
+                            <span className="rounded-full bg-espresso px-2.5 py-0.5 font-mono text-[10px] font-black tracking-widest text-white">
+                              {order.order_code}
+                            </span>
+                          )}
                         </h3>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-stone-400">
                           <span>
@@ -836,13 +885,23 @@ export default function AdminPage() {
                             </span>
                           )}
                         </div>
+                        {order.shipping_address && (
+                          <p className="mt-1 max-w-md text-xs font-medium leading-relaxed text-stone-500">
+                            <span className="font-bold text-stone-700">
+                              Address:
+                            </span>{" "}
+                            {order.shipping_address}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         <span
                           className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
                             (order.status ?? "pending") === "confirmed"
                               ? "bg-emerald-100 text-emerald-700"
-                              : (order.status ?? "pending") === "cancelled"
+                              : (order.status ?? "pending") === "shipped"
+                                ? "bg-sky-100 text-sky-700"
+                                : (order.status ?? "pending") === "cancelled"
                                 ? "bg-stone-200 text-stone-500"
                                 : "bg-amber-100 text-amber-700"
                           }`}
@@ -873,28 +932,85 @@ export default function AdminPage() {
                         </li>
                       ))}
                     </ul>
-                    {(order.status ?? "pending") === "pending" && (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void handleConfirmOrder(order)}
-                          disabled={busyOrderId === order.id}
-                          className="rounded-full bg-terracotta-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm shadow-terracotta-200 transition hover:bg-terracotta-600 disabled:opacity-60"
+                    <div className="mt-4 space-y-2.5">
+                      {(order.status ?? "pending") === "pending" && (
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleConfirmOrder(order)}
+                            disabled={busyOrderId === order.id}
+                            className="rounded-full bg-terracotta-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm shadow-terracotta-200 transition hover:bg-terracotta-600 disabled:opacity-60"
+                          >
+                            {busyOrderId === order.id
+                              ? "Working…"
+                              : "Confirm & Deduct Stock"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleCancelOrder(order)}
+                            disabled={busyOrderId === order.id}
+                            className="rounded-full border border-red-200 bg-white px-4 py-2.5 text-xs font-extrabold text-red-500 transition hover:bg-red-50 disabled:opacity-60"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                      {(order.status ?? "pending") === "confirmed" && (
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleMarkShipped(order)}
+                            disabled={busyOrderId === order.id}
+                            className="rounded-full bg-sky-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm shadow-sky-200 transition hover:bg-sky-700 disabled:opacity-60"
+                          >
+                            {busyOrderId === order.id
+                              ? "Working…"
+                              : "Mark Shipped"}
+                          </button>
+                        </div>
+                      )}
+                      <form
+                        onSubmit={(event) =>
+                          void handleSaveTracking(event, order)
+                        }
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        <label
+                          htmlFor={`tracking-${order.id}`}
+                          className="text-xs font-extrabold text-stone-500"
                         >
-                          {busyOrderId === order.id
-                            ? "Working…"
-                            : "Confirm & Deduct Stock"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleCancelOrder(order)}
+                          Courier tracking link
+                        </label>
+                        <input
+                          key={`${order.id}-${order.tracking_url ?? ""}`}
+                          id={`tracking-${order.id}`}
+                          name="trackingUrl"
+                          type="url"
+                          inputMode="url"
+                          defaultValue={order.tracking_url ?? ""}
+                          placeholder="https://courier.example/track/123"
                           disabled={busyOrderId === order.id}
-                          className="rounded-full border border-red-200 bg-white px-4 py-2.5 text-xs font-extrabold text-red-500 transition hover:bg-red-50 disabled:opacity-60"
+                          className="min-w-52 flex-1 rounded-full border border-terracotta-100 bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 outline-none focus:border-terracotta-300 disabled:opacity-60"
+                        />
+                        <button
+                          type="submit"
+                          disabled={busyOrderId === order.id}
+                          className="rounded-full border border-terracotta-200 bg-white px-3.5 py-2 text-xs font-extrabold text-terracotta-600 transition hover:bg-terracotta-50 disabled:opacity-60"
                         >
-                          Cancel
+                          Save tracking
                         </button>
-                      </div>
-                    )}
+                      </form>
+                      {order.tracking_url && (
+                        <a
+                          href={order.tracking_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block break-all text-xs font-bold text-terracotta-600 underline-offset-2 hover:underline"
+                        >
+                          Tracking: {order.tracking_url}
+                        </a>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>

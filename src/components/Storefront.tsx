@@ -1,6 +1,29 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+
+const CART_STORAGE_KEY = "tcc_cart_items";
+
+function loadStoredCartItems(): CartItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as CartItem[];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item) =>
+          item?.product?.id && Number(item.quantity) > 0,
+      )
+      .map((item) => ({
+        product: normalizeProduct(item.product),
+        quantity: Math.trunc(Number(item.quantity)),
+      }));
+  } catch {
+    return [];
+  }
+}
 import {
   AlertCircle,
   Coffee,
@@ -57,6 +80,7 @@ export default function Storefront() {
   const [activeCategory, setActiveCategory] = useState<string>(ALL_FILTER);
   const [searchQuery, setSearchQuery] = useState("");
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(
     null,
@@ -72,11 +96,38 @@ export default function Storefront() {
       setLiveProducts(result.products);
       setLoadError(result.error);
       setLoading(false);
+      const stored = loadStoredCartItems();
+      if (stored.length > 0) {
+        if (result.error === null) {
+          setCartItems(
+            stored.flatMap((item) => {
+              const fresh = result.products.find(
+                (product) => product.id === item.product.id,
+              );
+              if (!fresh) return [];
+              const quantity = Math.min(item.quantity, fresh.stock);
+              return quantity > 0 ? [{ product: fresh, quantity }] : [];
+            }),
+          );
+        } else {
+          setCartItems(stored);
+        }
+      }
+      setCartHydrated(true);
     })();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      // storage unavailable — cart still works in-memory
+    }
+  }, [cartItems, cartHydrated]);
 
   const refreshProducts = async () => {
     setLoading(true);
@@ -101,24 +152,30 @@ export default function Storefront() {
     });
   }, [activeCategory, searchQuery, liveProducts]);
 
-  const addToCart = (product: Product, quantity = 1) => {
+  const setCartQuantity = (product: Product, quantity: number) => {
+    const fresh =
+      liveProducts.find((item) => item.id === product.id) ?? product;
+    const clamped = Math.min(Math.max(0, quantity), fresh.stock);
     setCartItems((previous) => {
-      const existing = previous.find((item) => item.product.id === product.id);
-      const currentQuantity = existing?.quantity ?? 0;
-      const nextQuantity = Math.min(
-        product.stock,
-        currentQuantity + quantity,
-      );
-      if (nextQuantity <= 0) return previous;
+      if (clamped <= 0) {
+        return previous.filter((item) => item.product.id !== fresh.id);
+      }
+      const existing = previous.find((item) => item.product.id === fresh.id);
       if (existing) {
         return previous.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: nextQuantity }
+          item.product.id === fresh.id
+            ? { ...item, product: fresh, quantity: clamped }
             : item,
         );
       }
-      return [...previous, { product, quantity: nextQuantity }];
+      return [...previous, { product: fresh, quantity: clamped }];
     });
+  };
+
+  const addToCart = (product: Product, quantity = 1) => {
+    const current =
+      cartItems.find((item) => item.product.id === product.id)?.quantity ?? 0;
+    setCartQuantity(product, current + quantity);
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
@@ -141,10 +198,8 @@ export default function Storefront() {
     );
   };
 
-  const handleOrderPlaced = async () => {
+  const clearCart = () => {
     setCartItems([]);
-    setCartOpen(false);
-    await refreshProducts();
   };
 
   const clearFilters = () => {
@@ -263,7 +318,12 @@ export default function Storefront() {
                 <ProductCard
                   key={product.id}
                   product={product}
+                  cartQuantity={
+                    cartItems.find((item) => item.product.id === product.id)
+                      ?.quantity ?? 0
+                  }
                   onAdd={(item) => addToCart(item, 1)}
+                  onSetQuantity={setCartQuantity}
                   onQuickView={setQuickViewProduct}
                 />
               ))}
@@ -416,6 +476,14 @@ export default function Storefront() {
                 </li>
                 <li>
                   <Link
+                    href="/track"
+                    className="transition hover:text-terracotta-300"
+                  >
+                    Track Order
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/refund-policy"
                     className="transition hover:text-terracotta-300"
                   >
@@ -439,8 +507,13 @@ export default function Storefront() {
             liveProducts.find((p) => p.id === quickViewProduct.id) ??
             quickViewProduct
           }
+          cartQuantity={
+            cartItems.find((item) => item.product.id === quickViewProduct.id)
+              ?.quantity ?? 0
+          }
           onClose={() => setQuickViewProduct(null)}
           onAdd={addToCart}
+          onSetQuantity={setCartQuantity}
         />
       )}
 
@@ -450,7 +523,7 @@ export default function Storefront() {
           onClose={() => setCartOpen(false)}
           onUpdateQty={updateQuantity}
           onRemove={removeFromCart}
-          onOrderPlaced={handleOrderPlaced}
+          onClearCart={clearCart}
         />
       )}
       </div>

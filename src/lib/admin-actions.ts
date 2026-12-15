@@ -116,7 +116,7 @@ export async function fetchAdminData(): Promise<AdminDataResult> {
       .order("created_at", { ascending: true }),
     supabase
       .from("orders")
-      .select("id,customer_name,customer_phone,pin_code,items,total_amount,status,created_at")
+      .select("id,order_code,customer_name,customer_phone,pin_code,shipping_address,tracking_url,items,total_amount,status,created_at")
       .order("created_at", { ascending: false })
       .limit(20),
   ]);
@@ -134,9 +134,14 @@ export async function fetchAdminData(): Promise<AdminDataResult> {
     const items = normalizeOrderItems(row.items);
     return {
       id: String(row.id),
+      order_code: row.order_code ? String(row.order_code) : null,
       customer_name: String(row.customer_name ?? ""),
       customer_phone: String(row.customer_phone ?? ""),
       pin_code: row.pin_code ? String(row.pin_code) : null,
+      shipping_address: row.shipping_address
+        ? String(row.shipping_address)
+        : null,
+      tracking_url: row.tracking_url ? String(row.tracking_url) : null,
       items,
       total_amount: Number(row.total_amount ?? 0) || orderTotal(items),
       status: row.status ? String(row.status) : null,
@@ -364,6 +369,60 @@ export async function cancelOrder(orderId: string): Promise<AdminResult> {
     .update({ status: "cancelled" })
     .eq("id", orderId)
     .eq("status", "pending");
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+}
+
+export async function markOrderShipped(orderId: string): Promise<AdminResult> {
+  if (!(await isAdmin())) return unauthorized();
+  if (!isSupabaseConfigured) return notConfigured();
+
+  const { data: orderRow, error: fetchError } = await supabase
+    .from("orders")
+    .select("id,status")
+    .eq("id", orderId)
+    .single();
+  if (fetchError) return { success: false, error: fetchError.message };
+  if (orderRow.status !== "confirmed") {
+    return {
+      success: false,
+      error: `Only confirmed orders can be marked shipped (currently ${String(orderRow.status ?? "pending")}).`,
+    };
+  }
+
+  const { error } = await supabase
+    .from("orders")
+    .update({ status: "shipped" })
+    .eq("id", orderId)
+    .eq("status", "confirmed");
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+}
+
+export async function setOrderTrackingUrl(
+  orderId: string,
+  trackingUrl: string,
+): Promise<AdminResult> {
+  if (!(await isAdmin())) return unauthorized();
+  if (!isSupabaseConfigured) return notConfigured();
+
+  const value = trackingUrl.trim();
+  if (value) {
+    let parsed: URL;
+    try {
+      parsed = new URL(value);
+    } catch {
+      return { success: false, error: "Please enter a valid tracking link." };
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return { success: false, error: "Tracking link must start with http:// or https://" };
+    }
+  }
+
+  const { error } = await supabase
+    .from("orders")
+    .update({ tracking_url: value || null })
+    .eq("id", orderId);
   if (error) return { success: false, error: error.message };
   return { success: true };
 }

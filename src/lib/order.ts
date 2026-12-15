@@ -7,9 +7,12 @@ export type OrderItem = {
 
 export type Order = {
   id: string;
+  order_code: string | null;
   customer_name: string;
   customer_phone: string;
   pin_code: string | null;
+  shipping_address: string | null;
+  tracking_url: string | null;
   items: OrderItem[];
   total_amount: number;
   status: string | null;

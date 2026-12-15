@@ -1,32 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { Check, ShoppingBag } from "lucide-react";
+import { Minus, Plus, ShoppingBag } from "lucide-react";
 import type { Product } from "../data/products";
 import { formatINR } from "../lib/format";
 
 type ProductCardProps = {
   product: Product;
+  cartQuantity: number;
   onAdd: (product: Product) => void;
+  onSetQuantity: (product: Product, quantity: number) => void;
   onQuickView: (product: Product) => void;
 };
 
 export default function ProductCard({
   product,
+  cartQuantity,
   onAdd,
+  onSetQuantity,
   onQuickView,
 }: ProductCardProps) {
-  const [added, setAdded] = useState(false);
-
   const outOfStock = product.stock <= 0;
   const lowStock = !outOfStock && product.stock <= 3;
-
-  const handleAdd = () => {
-    if (outOfStock) return;
-    onAdd(product);
-    setAdded(true);
-    window.setTimeout(() => setAdded(false), 1400);
-  };
+  const atMax = cartQuantity >= product.stock;
 
   return (
     <article
@@ -68,40 +63,69 @@ export default function ProductCard({
             {formatINR(product.price)}
           </span>
 
-          <button
-            type="button"
-            disabled={outOfStock}
-            onClick={(event) => {
-              event.stopPropagation();
-              handleAdd();
-            }}
-            aria-label={
-              outOfStock
-                ? `${product.name} is sold out`
-                : `Add ${product.name} to cart`
-            }
-            className={`inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2.5 text-xs font-extrabold text-white shadow-sm transition sm:px-3.5 sm:text-sm ${
-              outOfStock
-                ? "cursor-not-allowed bg-espresso/20 shadow-none"
-                : added
-                  ? "bg-emerald-500 shadow-emerald-200"
+          {cartQuantity > 0 ? (
+            <div
+              role="group"
+              aria-label={`Quantity of ${product.name} in cart`}
+              className="flex w-full items-center justify-between rounded-full border border-terracotta-300 bg-terracotta-50 px-1.5 py-1.5"
+            >
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSetQuantity(product, cartQuantity - 1);
+                }}
+                aria-label={`Decrease quantity of ${product.name}`}
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-terracotta-600 shadow-sm transition hover:text-terracotta-700"
+              >
+                <Minus className="size-4" aria-hidden="true" />
+              </button>
+              <span className="text-sm font-black text-espresso">
+                {cartQuantity}
+                <span className="sr-only"> in cart</span>
+              </span>
+              <button
+                type="button"
+                disabled={atMax}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSetQuantity(product, cartQuantity + 1);
+                }}
+                aria-label={`Increase quantity of ${product.name}`}
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-terracotta-600 shadow-sm transition hover:text-terracotta-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={outOfStock}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (!outOfStock) onAdd(product);
+              }}
+              aria-label={
+                outOfStock
+                  ? `${product.name} is sold out`
+                  : `Add ${product.name} to cart`
+              }
+              className={`inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2.5 text-xs font-extrabold text-white shadow-sm transition sm:px-3.5 sm:text-sm ${
+                outOfStock
+                  ? "cursor-not-allowed bg-espresso/20 shadow-none"
                   : "bg-terracotta-500 shadow-terracotta-500/20 hover:bg-terracotta-600"
-            }`}
-          >
-            {outOfStock ? (
-              "Sold Out"
-            ) : added ? (
-              <>
-                <Check className="size-4" aria-hidden="true" />
-                Added
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="size-4" aria-hidden="true" />
-                Add to Cart
-              </>
-            )}
-          </button>
+              }`}
+            >
+              {outOfStock ? (
+                "Sold Out"
+              ) : (
+                <>
+                  <ShoppingBag className="size-4" aria-hidden="true" />
+                  Add to Cart
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </article>

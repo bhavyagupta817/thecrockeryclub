@@ -1,5 +1,6 @@
 "use server";
 
+import { randomInt } from "node:crypto";
 import { isSupabaseConfigured, normalizeProduct, PRODUCT_COLUMNS, supabase } from "./supabase";
 import { orderTotal, type OrderItem } from "./order";
 
@@ -7,6 +8,11 @@ export type PlaceOrderInput = {
   customerName: string;
   phone: string;
   pinCode: string;
+  shippingAddress: string;
+  orderCode: string;
+  recipientName?: string;
+  recipientPhone?: string;
+  giftNote?: string;
   items: { id: string; quantity: number }[];
 };
 
@@ -14,7 +20,17 @@ export type PlaceOrderResult = {
   success: boolean;
   error?: string;
   total?: number;
+  orderCode?: string;
 };
+
+function generateOrderCode(): string {
+  return `TCC-${randomInt(1000, 10000)}`;
+}
+
+function normalizeOrderCode(value: string): string {
+  const code = value.trim().toUpperCase();
+  return /^TCC-\d{4}$/.test(code) ? code : generateOrderCode();
+}
 
 export async function placeOrder(
   input: PlaceOrderInput,
@@ -43,6 +59,28 @@ export async function placeOrder(
       error: "Please enter a valid 6-digit delivery pin code.",
     };
   }
+  const shippingAddress = (input.shippingAddress ?? "").trim();
+  if (shippingAddress.length < 10) {
+    return {
+      success: false,
+      error: "Please enter the full delivery address.",
+    };
+  }
+  const recipientName = (input.recipientName ?? "").trim();
+  const recipientPhone = (input.recipientPhone ?? "").trim();
+  const giftNote = (input.giftNote ?? "").trim();
+  if (recipientName && recipientPhone.replace(/\D/g, "").length < 7) {
+    return {
+      success: false,
+      error: "Please enter the recipient's phone number.",
+    };
+  }
+  const finalShippingAddress = recipientName
+    ? `Deliver to: ${recipientName} · Phone: ${recipientPhone} · ${shippingAddress}${
+        giftNote ? ` · Gift note: ${giftNote}` : ""
+      }`
+    : shippingAddress;
+  let orderCode = normalizeOrderCode(input.orderCode ?? "");
   if (!input.items || input.items.length === 0) {
     return { success: false, error: "Your cart is empty." };
   }
@@ -96,18 +134,27 @@ export async function placeOrder(
 
   // Save the order as pending only. Stock is deducted later, when the
   // owner clicks "Confirm & Deduct Stock" in /admin.
-  const { error: insertError } = await supabase.from("orders").insert({
-    customer_name: customerName,
-    customer_phone: phone,
-    pin_code: pinCode,
-    items: orderItems,
-    total_amount: total,
-    status: "pending",
-  });
+  let insertError: { message: string } | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const result = await supabase.from("orders").insert({
+      order_code: orderCode,
+      customer_name: customerName,
+      customer_phone: phone,
+      pin_code: pinCode,
+      shipping_address: finalShippingAddress,
+      items: orderItems,
+      total_amount: total,
+      status: "pending",
+    });
+    insertError = result.error;
+    if (!insertError) break;
+    if (!/order_code|duplicate|unique/i.test(insertError.message)) break;
+    orderCode = generateOrderCode();
+  }
 
   if (insertError) {
     return { success: false, error: insertError.message };
   }
 
-  return { success: true, total };
+  return { success: true, total, orderCode };
 }

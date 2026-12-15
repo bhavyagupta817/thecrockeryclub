@@ -7,14 +7,18 @@ import { formatINR } from "../lib/format";
 
 type QuickViewModalProps = {
   product: Product;
+  cartQuantity: number;
   onClose: () => void;
   onAdd: (product: Product, quantity: number) => void;
+  onSetQuantity: (product: Product, quantity: number) => void;
 };
 
 export default function QuickViewModal({
   product,
+  cartQuantity,
   onClose,
   onAdd,
+  onSetQuantity,
 }: QuickViewModalProps) {
   const maxQuantity = Math.max(0, product.stock);
   const [quantity, setQuantity] = useState(1);
@@ -102,6 +106,34 @@ export default function QuickViewModal({
             </p>
           </div>
 
+          {cartQuantity > 0 ? (
+            <div
+              role="group"
+              aria-label={`Quantity of ${product.name} in cart`}
+              className="mt-6 flex w-full items-center justify-between rounded-full border border-terracotta-300 bg-terracotta-50 px-2 py-2"
+            >
+              <button
+                type="button"
+                onClick={() => onSetQuantity(product, cartQuantity - 1)}
+                aria-label={`Decrease quantity of ${product.name}`}
+                className="grid size-11 place-items-center rounded-full bg-white text-terracotta-600 shadow-sm transition hover:text-terracotta-700"
+              >
+                <Minus className="size-4" aria-hidden="true" />
+              </button>
+              <span className="text-base font-black text-espresso">
+                {cartQuantity} in cart
+              </span>
+              <button
+                type="button"
+                onClick={() => onSetQuantity(product, cartQuantity + 1)}
+                aria-label={`Increase quantity of ${product.name}`}
+                disabled={cartQuantity >= maxQuantity}
+                className="grid size-11 place-items-center rounded-full bg-white text-terracotta-600 shadow-sm transition hover:text-terracotta-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
           <div className="mt-6 flex items-center gap-3">
             <div className="flex items-center rounded-full border border-terracotta-200">
               <button
@@ -148,6 +180,7 @@ export default function QuickViewModal({
                 : `Add to Cart · ${formatINR(product.price * cappedQuantity)}`}
             </button>
           </div>
+          )}
 
           <p className="mt-4 text-center text-xs font-semibold text-stone-400">
             Prices in ₹ (INR)
